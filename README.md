@@ -1,10 +1,10 @@
-# fewshot-jetson
+# fewshot-onnx
 
-Few-shot object identification on NVIDIA Jetson Nano-class boards using DINOv2
+Few-shot object identification with built-in ONNX export and runtime support using DINOv2.
 
-(a) Identify objects from a few labelled examples
-(b) Run entirely on a Jetson Nano
-(c) Performance data per run
+(a) Identify objects from a few labelled examples  
+(b) Built-in ONNX conversion for portable, standalone deployment  
+(c) Performance data per run  
 (d) Can substitute DINOv2 with similar models
 
 ## Operation
@@ -19,29 +19,28 @@ Few-shot object identification on NVIDIA Jetson Nano-class boards using DINOv2
 
 
 
-On original Jetson nano board the model is run from an exported `.onnx` file. 1 time file conversion -> afterwards enrolment,
-identification and benchmarking all execute on the Nano.
+Models can be converted to an exported `.onnx` file using the built-in export script. After a one-time conversion, enrolment, identification, and benchmarking can all execute directly via the ONNX runtime without PyTorch.
 
 
 
 ## Repo Layout
 
 ```
-fewshot-jetson/
+fewshot-onnx/
 ├── fewshot/                 library
-│   ├── backbones.py         model loading
+│   ├── backbones.py         model loading and ONNX runtime wrapper
 │   ├── data.py              image discovery and preprocessing
 │   ├── classifier.py        prototype and k-NN few-shot classifiers
-│   ├── profiler.py          latency, throughput, memory, Jetson measurements
+│   ├── profiler.py          latency, throughput, memory, hardware measurements
 │   ├── report.py            writes metrics summary ...
 │   └── cli.py               
 ├── scripts/
-│   ├── check_env.py         checks board: is nano original or nano orin
+│   ├── check_env.py         checks env and available runtimes
 │   ├── enroll.py            learn objects from labelled examples
 │   ├── predict.py           identify objects in files, folders or usb camera
 │   ├── benchmark.py         full measured test run
 │   ├── compare_runs.py      run comparisons charts
-│   ├── export_onnx.py       convert model to ONNX (for nano original)
+│   ├── export_onnx.py       convert model to ONNX
 │   └── make_demo_data.py    placeholders
 ├── data/
 │   ├── support/<class>/     your few labelled examples go here
@@ -53,7 +52,7 @@ fewshot-jetson/
 
 ---
 
-## 1. hardware setup
+## 1. Env setup
 
 ## 2. Add photos
 
@@ -92,7 +91,7 @@ b. --method prototype\|knn | classification rule, --k sets neighbours for knn
 c. --unknown-threshold 0.4 | answer unknown when the best score is below this
 d. --fp16 | half precision on the GPU (less memory, usually faster (PyTorch route))
 e. --img-size 224 | input resolution
-f. --backbone NAME | model to use
+f. `\--backbone NAME` | model to use (or `onnx:` for exported models)`
 
 ## 4. Measured test runs
 
@@ -128,16 +127,12 @@ python3 scripts/compare_runs.py     # -> results/comparison.csv, .md and .png
 - `--backbone hub:<github user>/<repo>:<entry point>` (e.g. `hub:facebookresearch/dinov2:dinov2_vits14`)
 - `--backbone onnx:<path to exported .onnx>`
 
-## Deployment
-**Original Jetson Nano (ONNX)**:
-Unfortunately nano original does not support Jetson PyTorch wheel.
+## ONNX Conversion & Deployment
+Export any supported backbone to ONNX for lightweight deployment in environments without a full PyTorch installation:
 ```bash
-# one time setup
+# One-time export
 python3 scripts/export_onnx.py --backbone dinov2_vits14 --output models/dinov2_vits14.onnx
-# copy models/dinov2_vits14.onnx and models/dinov2_vits14.onnx.json to the Nano, then:
-python3 scripts/enroll.py    --backbone onnx:models/dinov2_vits14.onnx --support data/support
-python3 scripts/predict.py   --backbone onnx:models/dinov2_vits14.onnx --image photo.jpg
-python3 scripts/benchmark.py --backbone onnx:models/dinov2_vits14.onnx
+# Run directly from the exported .onnx file and its .json metadata
 ```
 
 ## Testing
